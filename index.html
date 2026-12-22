@@ -1,4 +1,20 @@
-<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sjörutt 0.9</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script><script src="https://unpkg.com/osmtogeojson@3.0.0-beta.5/osmtogeojson.js"></script><style>*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#18332f}header,section{padding:14px}header{background:#18332f;color:white;font-size:22px;font-weight:700}#map{height:56vh;min-height:260px}input[type=range]{width:100%}button,input,select{font:inherit;padding:9px}button{background:#205d50;color:white;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.45}#status{font-size:13px}label{display:block;margin:10px 0}#search{display:flex;gap:8px}#q{flex:1;min-width:0}#results{width:100%;margin-top:8px}small{color:#52645e}</style><header>Sjörutt <small style="color:#c4ddd5">0.9</small></header><section><div id="search"><input id="q" value="Storsjön" placeholder="Sök sjö"><button id="find">Sök</button></div><select id="results" aria-label="Välj sjö"><option>Välj sjö efter sökning</option></select><p><label><input id="add" type="checkbox"> Lägg till vatten i befintlig tur</label><div id="waters"></div></p><p id="status">Sök efter en sjö eller klicka på vatten på kartan.</p></section><div id="map"></div><section><label>Strandavstånd: <b id="ov">40 m</b><input id="offset" type="range" min="0" max="500" step="5" value="40"></label><label>Strandföljning: <b id="dv">20 m tolerans</b><input id="detail" type="range" min="0" max="2000" step="5" value="20"></label><small>0 = exakt. Högre tolerans tillåter längre genvägar över vatten. Strandavståndet är ett riktvärde; genvägar kan avvika från det.</small><label><input id="islands" type="checkbox" checked> Välj alla öar</label><label><input id="outer" type="checkbox" checked> Inkludera yttre strandlinjer</label><small>Klicka på en ö för att välja eller välja bort dess runda.</small><div style="border-top:1px solid #ccc;padding-top:12px"><b>Bearbeta turen</b><label>Verktyg <select id="mode"><option value="lake">Välj vatten / öar</option><option value="ice">Fri åkning</option><option value="walk">Promenad</option><option value="trim">Välj del av strandrunda</option><option value="replace">Ersätt del med fri åkning</option><option value="join">Förbind ändpunkter</option><option value="lock">Lås automatisk runda</option></select></label><small id="hint">Välj ett verktyg och klicka i kartan.</small><p id="anchorhelp"></p><button id="reverse" hidden>Byt sida av rundan</button><button id="cancelanchor" hidden>Avbryt val</button><p><button id="finish">Avsluta delsträcka</button> <button id="undo">Ångra</button></p><div id="parts"></div><p id="manualstatus"></p></div><h2 id="length">— km</h2><p id="reference"></p><button id="export" disabled>Exportera GPX</button><p><small>Planeringsunderlag. Kartdata kan vara felaktiga. Rutten säger ingenting om isens bärighet. Kräver internet.</small></p></section><script>
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sjörutt 0.10</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script><script src="https://unpkg.com/osmtogeojson@3.0.0-beta.5/osmtogeojson.js"></script><style>*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#18332f}header,section{padding:14px}header{background:#18332f;color:white;font-size:22px;font-weight:700}#map{height:56vh;min-height:260px}input[type=range]{width:100%}button,input,select{font:inherit;padding:9px}button{background:#205d50;color:white;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.45}#status{font-size:13px}label{display:block;margin:10px 0}#search{display:flex;gap:8px}#q{flex:1;min-width:0}#results{width:100%;margin-top:8px}small{color:#52645e}
+#lakeFacts{margin:12px 14px 0;border:1px solid #cbd9d5;border-radius:8px;background:#f8faf9}
+#lakeFacts[hidden]{display:none}
+#lakeFacts summary{cursor:pointer;padding:12px 14px;font-weight:650;color:#205d50}
+#factsBody{padding:0 14px 12px}
+#lakeFacts .facts-table-wrap{overflow-x:auto;margin:8px 0}
+#lakeFacts table{border-collapse:collapse;width:100%;font-size:14px}
+#lakeFacts th,#lakeFacts td{text-align:right;white-space:nowrap;border-bottom:1px solid #e0e8e4;padding:9px 10px;vertical-align:top}
+#lakeFacts th:first-child,#lakeFacts td:first-child{text-align:left;padding-left:0}
+#lakeFacts thead th{color:#193d35;font-weight:650}
+#lakeFacts th[scope="row"]{font-weight:500;color:#52645e}
+#lakeFacts a{color:#205d50;text-underline-offset:2px}
+#lakeFacts .facts-context{font-weight:400;font-size:12px;color:#52645e;display:block;margin-top:3px}
+#lakeFacts .facts-note{margin:6px 0;font-size:13px;color:#52645e;line-height:1.45}
+#lakeFacts .facts-missing{margin:8px 0;font-size:14px}
+@media(max-width:600px){#lakeFacts{margin:10px 10px 0}#lakeFacts summary{padding:12px}#factsBody{padding:0 12px 12px}}
+</style><header>Sjörutt <small style="color:#c4ddd5">0.10</small></header><section><div id="search"><input id="q" value="Storsjön" placeholder="Sök sjö"><button id="find">Sök</button></div><select id="results" aria-label="Välj sjö"><option>Välj sjö efter sökning</option></select><p><label><input id="add" type="checkbox"> Lägg till vatten i befintlig tur</label><div id="waters"></div></p><p id="status">Sök efter en sjö eller klicka på vatten på kartan.</p></section><div id="map"></div><details id="lakeFacts" open hidden><summary id="factsSummary">Sjöfakta</summary><div id="factsBody"></div></details><section><label>Strandavstånd: <b id="ov">40 m</b><input id="offset" type="range" min="0" max="500" step="5" value="40"></label><label>Strandföljning: <b id="dv">20 m tolerans</b><input id="detail" type="range" min="0" max="2000" step="5" value="20"></label><small>0 = exakt. Högre tolerans tillåter längre genvägar över vatten. Strandavståndet är ett riktvärde; genvägar kan avvika från det.</small><label><input id="islands" type="checkbox" checked> Välj alla öar</label><label><input id="outer" type="checkbox" checked> Inkludera yttre strandlinjer</label><small>Klicka på en ö för att välja eller välja bort dess runda.</small><div style="border-top:1px solid #ccc;padding-top:12px"><b>Bearbeta turen</b><label>Verktyg <select id="mode"><option value="lake">Välj vatten / öar</option><option value="ice">Fri åkning</option><option value="walk">Promenad</option><option value="trim">Välj del av strandrunda</option><option value="replace">Ersätt del med fri åkning</option><option value="join">Förbind ändpunkter</option><option value="lock">Lås automatisk runda</option></select></label><small id="hint">Välj ett verktyg och klicka i kartan.</small><p id="anchorhelp"></p><button id="reverse" hidden>Byt sida av rundan</button><button id="cancelanchor" hidden>Avbryt val</button><p><button id="finish">Avsluta delsträcka</button> <button id="undo">Ångra</button></p><div id="parts"></div><p id="manualstatus"></p></div><h2 id="length">— km</h2><p id="reference"></p><button id="export" disabled>Exportera GPX</button><p><small>Planeringsunderlag. Kartdata kan vara felaktiga. Rutten säger ingenting om isens bärighet. Kräver internet.</small></p></section><script>
 const $=id=>document.getElementById(id);const map=L.map('map').setView([60.77,16.75],10);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors · Nominatim / Overpass',maxZoom:19}).addTo(map);let sources=[],isleLayer,excluded=new Set(),isleKeys=[];let water,outline,routeLayer,tracks=[],hits=[],name='Sjörutt',request=0;const status=s=>$('status').textContent=s;
 const cache=new Map();let searchHits=[];
 async function fetchJSON(url,options={},timeout=25000){const c=new AbortController();const t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{...options,signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
@@ -11,7 +27,7 @@ async function selectHit(i){const h=searchHits[i];if(!h)return;const seq=++reque
 map.on('click',async e=>{if($('mode').value!=='lake'){manualClick(e);return}const seq=++request;const {lat,lng}=e.latlng;status('Letar efter vatten vid vald punkt…');showHits([]);try{const data=await overpass('[out:json][timeout:25];(way["natural"="water"](around:800,'+lat+','+lng+');relation["natural"="water"](around:800,'+lat+','+lng+'););out geom;',seq);if(seq!==request)return;searchHits=osmtogeojson(data).features.filter(f=>['Polygon','MultiPolygon'].includes(f.geometry?.type)).map(f=>({label:f.properties.name||f.properties.tags?.name||'Namnlöst vatten',feature:f}));searchHits.sort((a,b)=>Number(turf.booleanPointInPolygon([lng,lat],b.feature))-Number(turf.booleanPointInPolygon([lng,lat],a.feature)));showHits(searchHits);status(searchHits.length?'Välj vatten i listan.':'Inga vatten hittades nära punkten. Prova närmare stranden.');if(searchHits.length&&turf.booleanPointInPolygon([lng,lat],searchHits[0].feature)){$('results').value='0';selectHit(0)}}catch(e){if(seq===request)status('Kartdatasökning misslyckades: '+e.message)}});
 $('results').onchange=e=>{if(e.target.value!=='')selectHit(+e.target.value)};
 function choose(i){const f=hits[i];const key=f.id||JSON.stringify(f.geometry);if(!$('add').checked){if(parts.length&&!confirm('Byta vatten? Manuella och låsta delsträckor behålls.'))return;sources=[];excluded.clear()}if(!sources.some(x=>x.key===key))sources.push({key,f});rebuild(true)}
-function rebuild(fit){try{water=sources.length===1?sources[0].f:sources.length?turf.union(turf.featureCollection(sources.map(x=>x.f))):null;name=sources.map(x=>x.f.properties.name||x.f.properties.tags?.name||'Vatten').join(' + ');if(outline)map.removeLayer(outline);if(isleLayer)map.removeLayer(isleLayer);if(routeLayer)map.removeLayer(routeLayer);tracks=[];$('export').disabled=true;$('length').textContent='— km';$('reference').textContent='';$('waters').replaceChildren();sources.forEach((x,i)=>{let b=document.createElement('button');b.textContent=(x.f.properties.name||x.f.properties.tags?.name||'Vatten')+' ×';b.style.margin='3px';b.onclick=()=>{sources.splice(i,1);rebuild(false)};$('waters').append(b)});if(!water){rawTracks=[];renderManual();return;}outline=L.geoJSON(water,{style:{color:'#247ca2',weight:2,fillOpacity:.12},interactive:false}).addTo(map);if(fit)map.fitBounds(outline.getBounds());let ps=water.geometry.type==='Polygon'?[water.geometry.coordinates]:water.geometry.coordinates;isleKeys=ps.flatMap(p=>p.slice(1).map(r=>({key:JSON.stringify(r),f:turf.polygon([r])})));isleLayer=L.layerGroup().addTo(map);for(const x of isleKeys){let l=L.geoJSON(x.f,{style:{color:'#527c49',weight:1,fillOpacity:.3},bubblingMouseEvents:false}).addTo(isleLayer);l.on('click',e=>{L.DomEvent.stopPropagation(e);if($('mode').value!=='lake'){manualClick(e);return}if(excluded.has(x.key))excluded.delete(x.key);else excluded.add(x.key);calculate()});x.layer=l}calculate()}catch(e){status('Sammanfogning misslyckades: '+e.message)}}
+function rebuild(fit){try{water=sources.length===1?sources[0].f:sources.length?turf.union(turf.featureCollection(sources.map(x=>x.f))):null;name=sources.map(x=>x.f.properties.name||x.f.properties.tags?.name||'Vatten').join(' + ');if(outline)map.removeLayer(outline);if(isleLayer)map.removeLayer(isleLayer);if(routeLayer)map.removeLayer(routeLayer);tracks=[];$('export').disabled=true;$('length').textContent='— km';$('reference').textContent='';$('waters').replaceChildren();sources.forEach((x,i)=>{let b=document.createElement('button');b.textContent=(x.f.properties.name||x.f.properties.tags?.name||'Vatten')+' ×';b.style.margin='3px';b.onclick=()=>{sources.splice(i,1);rebuild(false)};$('waters').append(b)});renderLakeFacts();if(!water){rawTracks=[];renderManual();return;}outline=L.geoJSON(water,{style:{color:'#247ca2',weight:2,fillOpacity:.12},interactive:false}).addTo(map);if(fit)map.fitBounds(outline.getBounds());let ps=water.geometry.type==='Polygon'?[water.geometry.coordinates]:water.geometry.coordinates;isleKeys=ps.flatMap(p=>p.slice(1).map(r=>({key:JSON.stringify(r),f:turf.polygon([r])})));isleLayer=L.layerGroup().addTo(map);for(const x of isleKeys){let l=L.geoJSON(x.f,{style:{color:'#527c49',weight:1,fillOpacity:.3},bubblingMouseEvents:false}).addTo(isleLayer);l.on('click',e=>{L.DomEvent.stopPropagation(e);if($('mode').value!=='lake'){manualClick(e);return}if(excluded.has(x.key))excluded.delete(x.key);else excluded.add(x.key);calculate()});x.layer=l}calculate()}catch(e){status('Sammanfogning misslyckades: '+e.message)}}
 function safeSimplify(coords,tol,area){
  if(!tol||coords.length<5)return coords;
  const lat=coords.reduce((s,p)=>s+p[1],0)/coords.length*Math.PI/180;
@@ -57,5 +73,97 @@ function nearestEnd(p,skip){let best=null,d=Infinity;for(let q of endpoints(skip
 function magnet(p,skip){return (nearestEnd(p,skip)||p).slice()}
 function joinClick(p){let q=nearestEnd(p);if(!q){$('hint').textContent='Klicka nära en ändpunkt på en befintlig sträcka.';return}if(!joinStart){joinStart=q.slice();$('hint').textContent='Välj nästa ändpunkt.';return}if(turf.distance(joinStart,q)<0.000001)return;let walk=confirm('Är förbindelsen en promenad? OK = promenad, Avbryt = fri åkning.');snapshot();parts.push({kind:walk?'walk':'ice',c:[joinStart,q.slice()]});joinStart=null;renderManual();$('hint').textContent='Förbindelse skapad.'}
 function orderedTracks(){let remaining=exportTracks().map(t=>({...t,c:t.c.slice()})),out=[];const eq=(a,b)=>a[0]===b[0]&&a[1]===b[1];while(remaining.length){let t=remaining.shift(),c=t.c.slice(),changed=true;while(changed){changed=false;for(let i=0;i<remaining.length;i++){let r=remaining[i].c.slice(),a=c[0],b=c[c.length-1];if(eq(b,r[0]))c.push(...r.slice(1));else if(eq(b,r[r.length-1]))c.push(...r.reverse().slice(1));else if(eq(a,r[r.length-1]))c.unshift(...r.slice(0,-1));else if(eq(a,r[0]))c.unshift(...r.reverse().slice(0,-1));else continue;remaining.splice(i,1);changed=true;break}}out.push({c,label:'Sjörutt'})}return out}
+
+// Verified SMHI SVAR2016_3 register cards, checked 2026-12-22.
+// Reference locations are only used to disambiguate names, never to infer depth.
+// The original register areas and volumes can refer to different survey dates.
+// Source: https://vattenwebb.smhi.se/svarwebb/
+// Open data attribution: SMHI, CC BY 4.0, rounded presentation values.
+// Map documents remain at the original host; rights/georeferencing are not assumed.
+const lakeFacts2026 = [
+ {name:'Vällingen',region:'Sandviken, Gästrikland',id:'673387-155022',point:[16.7182,60.7197],mean:null,max:2,altitude:102.1,area:0.5687,volume:null,note:'Medeldjup och volym saknas i registret. Ett kartunderlag har endast ett fåtal djuppunkter.'},
+ {name:'Ågsjön',region:'Falun, Dalarna',id:'674032-151306',point:[16.0850,60.7910],mean:5.7,max:32,altitude:258.1,area:7.159,volume:39.571},
+ {name:'Storsjön',region:'Sandviken / Gävle, Gästrikland',id:'672215-156026',point:[16.7497417,60.5652722],mean:3.7,max:15,altitude:62,area:70.6682,volume:270.85944,note:'SMHI har flera kartunderlag, inklusive djupprofiler.'},
+ {name:'Stora Kedjen',region:'Skinnskatteberg, Västmanland',id:'663644-150490',point:[15.86667,59.85],mean:3.4,max:16.5,altitude:95.1,area:3.2731,volume:11.83},
+ {name:'Lilla Kedjen',region:'Skinnskatteberg, Västmanland',id:'663331-150329',point:[15.887769,59.825940],mean:1.1,max:3.1,altitude:93,area:1.7861,volume:1.98},
+ {name:'Långsvan',region:'Skinnskatteberg, Västmanland',id:'661952-150127',point:[15.818897,59.719618],mean:5.1,max:15.2,altitude:68,area:7.2076,volume:38.76},
+ {name:'Lillsvan',region:'Skinnskatteberg, Västmanland',id:'661554-150015',point:[15.820067,59.670501],mean:2.8,max:8,altitude:68,area:3.5767,volume:7.97}
+];
+const lakeRegistryUrl='https://vattenwebb.smhi.se/svarwebb/';
+const lakeLicenseUrl='https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning';
+const normLakeName=value=>String(value||'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('sv-SE');
+function waterName(f){return f?.properties?.name||f?.properties?.tags?.name||'Namnlöst vatten'}
+function lakeFactFor(feature){
+ const n=normLakeName(waterName(feature));
+ const entry=lakeFacts2026.find(f=>normLakeName(f.name)===n);
+ if(!entry||!feature?.geometry||!['Polygon','MultiPolygon'].includes(feature.geometry.type))return null;
+ try{
+  // Restrict match to the selected OSM geometry's geographic vicinity.
+  // Reference locations are approximate; tolerate a 1.5 km gap to bounding box.
+  const [west,south,east,north]=turf.bbox(feature,{recompute:true});
+  if(![west,south,east,north].every(Number.isFinite))return null;
+  const [lng,lat]=entry.point;
+  const nearest=[Math.min(east,Math.max(west,lng)),Math.min(north,Math.max(south,lat))];
+  return turf.distance(entry.point,nearest,{units:'kilometers'})<=1.5?entry:null;
+ }catch{return null}
+}
+function factNumber(value,decimals){
+ return value==null?'–':value.toLocaleString('sv-SE',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+}
+function factNode(tag,txt,cls){
+ const node=document.createElement(tag);if(txt!=null)node.textContent=txt;if(cls)node.className=cls;return node;
+}
+function factLink(url,label){
+ const el=factNode('a',label);el.href=url;el.target='_blank';el.rel='noopener noreferrer';return el;
+}
+function renderLakeFacts(){
+ const panel=$('lakeFacts'),body=$('factsBody');
+ panel.hidden=!sources.length;
+ body.replaceChildren();
+ if(!sources.length)return;
+ const known=[],unknown=[];
+ for(const item of sources){
+  const entry=lakeFactFor(item.f);
+  if(entry){if(!known.some(x=>x.id===entry.id))known.push(entry)}
+  else unknown.push(waterName(item.f));
+ }
+ $('factsSummary').textContent=known.length===1&&sources.length===1?'Sjöfakta · '+known[0].name:'Sjöfakta · '+known.length+' av '+sources.length+' vatten matchade';
+ if(known.length){
+  const wrap=factNode('div',null,'facts-table-wrap');
+  const table=factNode('table');table.setAttribute('aria-label','Jämförelse av sjöfakta från SMHI');
+  const head=factNode('thead');const header=factNode('tr');
+  const fieldHead=factNode('th','');fieldHead.scope='col';header.append(fieldHead);
+  for(const entry of known){
+   const th=factNode('th',entry.name);th.scope='col';
+   th.append(factNode('span',entry.region,'facts-context'));header.append(th);
+  }
+  head.append(header);table.append(head);
+  const tbody=factNode('tbody');
+  const metrics=[['Medeldjup (m)','mean',1],['Maxdjup (m)','max',1],['Höjd över havet (m)','altitude',1],['Vattenarea (km²)','area',2],['Volym (milj. m³)','volume',2]];
+  for(const [label,key,decimals] of metrics){
+   const tr=factNode('tr');const th=factNode('th',label);th.scope='row';tr.append(th);
+   for(const entry of known)tr.append(factNode('td',factNumber(entry[key],decimals)));
+   tbody.append(tr);
+  }
+  const mapRow=factNode('tr');const mapHeading=factNode('th','Djupkarta');mapHeading.scope='row';mapRow.append(mapHeading);
+  for(const entry of known){const td=factNode('td');td.append(factLink(lakeRegistryUrl+'rest/downloadmap/'+entry.id,'Hämta ZIP'));mapRow.append(td)}
+  tbody.append(mapRow);
+  const idRow=factNode('tr');const idHeading=factNode('th','Sjö-ID');idHeading.scope='row';idRow.append(idHeading);
+  for(const entry of known)idRow.append(factNode('td',entry.id));tbody.append(idRow);
+  table.append(tbody);wrap.append(table);body.append(wrap);
+  for(const entry of known.filter(x=>x.note))body.append(factNode('p',entry.name+': '+entry.note,'facts-note'));
+  const credit=factNode('p',null,'facts-note');credit.append('Källa: ',factLink(lakeRegistryUrl,'SMHI, SVAR2016_3'),' · Kontrollerat 2026-12-22 · ',factLink(lakeLicenseUrl,'CC BY 4.0'),'. Värden avrundade för visning. ”–” = saknas.');
+  body.append(credit);
+  body.append(factNode('p','Uppgifterna gäller respektive registrerad sjö, inte den sammanfogade vattenytan eller åksträckan. Djupkartorna är originalfiler från SMHI, inte geografiskt inpassade kartlager.','facts-note'));
+ }
+ if(unknown.length){
+  const missing=factNode('p',null,'facts-missing');
+  missing.append('Inga verifierade sjöfakta i denna version för: '+[...new Set(unknown)].join(', ')+'. ',factLink(lakeRegistryUrl,'Sök i SMHI:s sjöregister'),'.');
+  body.append(missing);
+ }
+ body.append(factNode('p','Sjödjup säger inte något om aktuell isbärighet.','facts-note'));
+}
+
 renderManual();
+renderLakeFacts();
 </script></html>
